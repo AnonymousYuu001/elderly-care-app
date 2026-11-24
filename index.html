@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>แอปช่วยเหลือประจำวัน</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ================= หน้าล็อกอิน / ลงทะเบียน ================= -->
+  <div id="loginScreen" class="container d-flex align-items-center justify-content-center min-vh-100">
+    <div class="card custom-card p-4 w-100" style="max-width: 450px;">
+      <div class="card-body text-center">
+        <h2 class="text-primary mb-2">📱 เข้าสู่ระบบด้วยเบอร์โทร</h2>
+        <p class="text-muted fs-5 mb-4">ใช้เบอร์โทรศัพท์มือถือเป็นไอดีหลัก</p>
+        
+        <div class="mb-3 text-start">
+          <label for="phoneInput" class="form-label fs-4 fw-bold">เบอร์โทรศัพท์มือถือ</label>
+          <input type="tel" id="phoneInput" class="form-control form-control-lg fs-3" placeholder="เช่น 0812345678">
+        </div>
+
+        <div class="mb-3 text-start">
+          <label for="passwordInput" class="form-label fs-4 fw-bold">รหัสผ่าน</label>
+          <input type="password" id="passwordInput" class="form-control form-control-lg fs-3" placeholder="กรอกรหัสผ่านของคุณ">
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-4 fs-4">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="rememberMe" style="width: 25px; height: 25px; cursor: pointer;">
+            <label class="form-check-label ms-2" for="rememberMe" style="cursor: pointer;">จำรหัสผ่าน</label>
+          </div>
+          <button type="button" class="btn btn-link fs-4 p-0 text-decoration-none" onclick="forgotPassword()">ลืมรหัสผ่าน?</button>
+        </div>
+
+        <button class="btn btn-primary btn-lg w-100 fs-3 py-3 fw-bold shadow-sm" onclick="handleAuth()">
+          เข้าสู่ระบบ / สมัครสมาชิก ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= หน้าหลักของแอป ================= -->
+  <div id="mainApp" class="container py-3 d-none">
+    
+    <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-white rounded-3 shadow-sm custom-card">
+      <div>
+        <span class="text-muted fs-5" id="displayPhone"></span>
+        <div class="d-flex align-items-center gap-2">
+          <h4 id="displayUsername" class="text-primary fw-bold mb-0 fs-3"></h4>
+          <button class="btn btn-sm btn-outline-primary fs-6 py-0 px-2" onclick="openRenameModal()">✏️ เปลี่ยนชื่อ</button>
+        </div>
+      </div>
+      <button class="btn btn-outline-secondary fs-5 py-2" onclick="handleLogout()">🚪 ออกจากระบบ</button>
+    </div>
+
+    <!-- ปุ่มฉุกเฉิน -->
+    <div class="mb-4">
+      <a href="tel:1669" class="btn btn-danger btn-emergency w-100 py-3 fs-2 fw-bold shadow">
+        🆘 โทรฉุกเฉิน (1669)
+      </a>
+    </div>
+
+    <!-- 👨‍👩‍👧 ครอบครัว & ผู้ดูแล -->
+    <div class="card mb-3 custom-card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <h3 class="card-title text-primary mb-0">👨‍👩‍👧 ติดต่อครอบครัว / ผู้ดูแล</h3>
+          <button class="btn btn-primary btn-lg fs-5" onclick="toggleContactForm()">+ เพิ่มรายชื่อ</button>
+        </div>
+
+        <div id="contactForm" class="mt-3 p-3 bg-light rounded border d-none">
+          <div class="mb-2">
+            <input type="text" id="contactName" class="form-control form-control-lg fs-4" placeholder="ชื่อ (เช่น หมอประจำตัว, น้องชาย)">
+          </div>
+          <div class="mb-2">
+            <input type="tel" id="contactPhone" class="form-control form-control-lg fs-4" placeholder="เบอร์โทรศัพท์ (เช่น 0812345678)">
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-success btn-lg fs-4 w-100" onclick="addContact()">บันทึกเบอร์</button>
+            <button class="btn btn-secondary btn-lg fs-4" onclick="toggleContactForm()">ยกเลิก</button>
+          </div>
+        </div>
+
+        <div id="contactList" class="d-grid gap-2 mt-3"></div>
+      </div>
+    </div>
+
+    <!-- 📋 สิ่งที่ต้องทำ & แจ้งเตือน -->
+    <div class="card mb-3 custom-card">
+      <div class="card-body">
+        <h3 class="card-title text-success">📋 สิ่งที่ต้องทำประจำวัน</h3>
+        
+        <div class="input-group my-3">
+          <input type="text" id="taskInput" class="form-control form-control-lg fs-4" placeholder="พิมพ์รายการ...">
+          <button class="btn btn-success btn-lg fs-4" onclick="addTask()">เพิ่ม</button>
+        </div>
+
+        <ul id="taskList" class="list-group fs-3"></ul>
+      </div>
+    </div>
+
+    <!-- 🎤 บันทึกเสียง -->
+    <div class="card mb-3 custom-card">
+      <div class="card-body text-center">
+        <h3 class="card-title text-warning text-dark">🎤 บันทึกข้อความด้วยเสียง</h3>
+        <button id="voiceBtn" class="btn btn-warning btn-lg w-100 my-2 py-3 fs-3 fw-bold" onclick="startVoice()">
+          🎙️ กดเพื่อพูด
+        </button>
+        
+        <div id="voiceResult" class="p-3 bg-light border rounded fs-4 text-start min-height-100">
+          ข้อความที่พูดจะขึ้นตรงนี้...
+        </div>
+
+        <div id="voiceActions" class="d-grid gap-2 mt-3 d-none">
+          <button class="btn btn-success btn-lg fs-4 fw-bold py-2" onclick="saveVoiceNote()">
+            💾 บันทึกข้อความนี้
+          </button>
+          <button class="btn btn-outline-success btn-lg fs-5" onclick="sendVoiceToTask()">
+            📋 เพิ่มไปใน "สิ่งที่ต้องทำ"
+          </button>
+        </div>
+
+        <div id="savedNotesSection" class="mt-4 text-start d-none">
+          <h4 class="text-secondary fs-4 border-bottom pb-2">📝 บันทึกที่เก็บไว้</h4>
+          <ul id="voiceNotesList" class="list-group fs-4 mt-2"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🏥 โรงพยาบาล & ตำแหน่งบ้าน (เพิ่มปุ่มตั้งค่าที่อยู่บ้าน) -->
+    <div class="card mb-3 custom-card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3 class="card-title text-info text-dark mb-0">🏥 โรงพยาบาล & ตำแหน่งบ้าน</h3>
+          <button class="btn btn-outline-info btn-lg fs-5" onclick="toggleHomeForm()">🏠 ตั้งค่าบ้าน</button>
+        </div>
+
+        <!-- ฟอร์มตั้งค่าที่อยู่บ้าน (ซ่อนไว้ก่อน) -->
+        <div id="homeForm" class="p-3 bg-light rounded border mb-3 d-none">
+          <div class="mb-2">
+            <label class="form-label fs-5 fw-bold">ชื่อสถานที่ / รายละเอียดบ้าน</label>
+            <input type="text" id="inputHomeName" class="form-control form-control-lg fs-4" placeholder="เช่น บ้านสุขุมวิท ซอย 3">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fs-5 fw-bold">ลิงก์ Google Maps หรือ พิกัด (lat,lng)</label>
+            <input type="text" id="inputHomeCoords" class="form-control form-control-lg fs-4" placeholder="เช่น 13.7563,100.5018 หรือลิงก์ Maps">
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-success btn-lg fs-4 w-100" onclick="saveHomeAddress()">บันทึกที่อยู่บ้าน</button>
+            <button class="btn btn-secondary btn-lg fs-4" onclick="toggleHomeForm()">ยกเลิก</button>
+          </div>
+        </div>
+
+        <div class="d-grid gap-2">
+          <a href="https://www.google.com/maps/search/โรงพยาบาลใกล้ฉัน" target="_blank" class="btn btn-info btn-lg fs-3 text-white text-start">
+            📍 ค้นหาโรงพยาบาลใกล้ที่สุด
+          </a>
+          <!-- ปุ่มนำทางกลับบ้านแบบไดนามิก -->
+          <a id="btnNavigateHome" href="https://maps.google.com/?q=13.7563,100.5018" target="_blank" class="btn btn-outline-info btn-lg fs-3 text-start">
+            🏠 <span id="dispHomeText">นำทางกลับบ้าน</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 💳 สิทธิการรักษา -->
+    <div class="card mb-3 custom-card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h3 class="card-title text-secondary mb-0">💳 ข้อมูลสิทธิการรักษา</h3>
+          <button class="btn btn-outline-secondary btn-lg fs-5" onclick="toggleInsuranceForm()">✏️ แก้ไข</button>
+        </div>
+
+        <div id="insuranceDisplay" class="fs-4 p-3 bg-light rounded border mb-3">
+          <p class="mb-1"><strong>สิทธิ:</strong> <span id="dispRight">บัตรทอง (สปสช.)</span></p>
+          <p class="mb-1"><strong>โรงพยาบาลหลัก:</strong> <span id="dispHospital">รพ. ศิริราช</span></p>
+          <p class="mb-0"><strong>เลขประจำตัวประชาชน:</strong> <span id="dispIdCard">1-xxxx-xxxxx-xx-x</span></p>
+        </div>
+
+        <div id="insuranceForm" class="p-3 bg-light rounded border mb-3 d-none">
+          <div class="mb-2">
+            <label class="form-label fs-5 fw-bold">สิทธิการรักษา</label>
+            <input type="text" id="inputRight" class="form-control form-control-lg fs-4" placeholder="เช่น บัตรทอง, ประกันสังคม">
+          </div>
+          <div class="mb-2">
+            <label class="form-label fs-5 fw-bold">โรงพยาบาลหลัก</label>
+            <input type="text" id="inputHospital" class="form-control form-control-lg fs-4" placeholder="เช่น รพ. ศิริราช">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fs-5 fw-bold">เลขประจำตัวประชาชน (เก็บไว้ดูเอง)</label>
+            <input type="text" id="inputIdCard" class="form-control form-control-lg fs-4" placeholder="1-xxxx-xxxxx-xx-x">
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-success btn-lg fs-4 w-100" onclick="saveInsuranceInfo()">บันทึกข้อมูล</button>
+            <button class="btn btn-secondary btn-lg fs-4" onclick="toggleInsuranceForm()">ยกเลิก</button>
+          </div>
+        </div>
+
+        <div class="d-grid gap-2">
+          <a href="https://eservices.nhso.go.th/eServices/mobile/login.xhtml" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg fs-4 py-3 fw-bold">
+            🔍 ตรวจสอบสิทธิการรักษา (เว็บ สปสช.)
+          </a>
+          <a href="tel:1330" class="btn btn-outline-primary btn-lg fs-4 py-2">
+            📞 โทรสอบถามสายด่วน สปสช. (1330)
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

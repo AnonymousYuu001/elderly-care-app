@@ -1,0 +1,40 @@
+body {
+  background-color: #f0f2f5;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Thai, sans-serif;
+  user-select: none;
+}
+
+input, #voiceResult, #voiceNotesList {
+  user-select: text;
+}
+
+/* ปุ่มฉุกเฉินใหญ่พิเศษ */
+.btn-emergency {
+  border-radius: 16px;
+  animation: pulse 2s infinite;
+}
+
+/* การ์ดแต่ละส่วนขอบมน เข้าใจง่าย */
+.custom-card {
+  border-radius: 16px;
+  border: 2px solid #e0e0e0;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.min-height-100 {
+  min-height: 80px;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+#taskList li span, 
+#voiceNotesList .fw-bold,
+#voiceResult {
+  word-break: break-word;     
+  overflow-wrap: break-word; 
+  white-space: normal;      
+}
