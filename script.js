@@ -319,27 +319,20 @@ let arduinoWriter = null;
 let arduinoConnecting = false;
 
 // เชื่อมต่อ Arduino อัตโนมัติเมื่อกดปุ่มพูด
+
 async function connectArduinoForVoice() {
   if (!('serial' in navigator)) {
-    console.warn('เบราว์เซอร์นี้ไม่รองรับ Web Serial API');
+    alert('กรุณาใช้ Chrome หรือ Edge บนคอมพิวเตอร์');
     return false;
   }
 
   if (arduinoWriter) return true;
-  if (arduinoConnecting) return false;
-
-  arduinoConnecting = true;
 
   try {
-    // ใช้พอร์ตที่เคยอนุญาตไว้ก่อน
-    const ports = await navigator.serial.getPorts();
+    // ต้องเรียก requestPort ทันทีจากการกดปุ่มของผู้ใช้
+    const portPromise = navigator.serial.requestPort();
 
-    if (ports.length > 0) {
-      arduinoPort = ports[0];
-    } else {
-      // ครั้งแรกจะมีหน้าต่างให้เลือก Arduino
-      arduinoPort = await navigator.serial.requestPort();
-    }
+    arduinoPort = await portPromise;
 
     await arduinoPort.open({ baudRate: 9600 });
 
@@ -350,15 +343,13 @@ async function connectArduinoForVoice() {
     return true;
 
   } catch (error) {
-    console.warn('เชื่อมต่อ Arduino ไม่สำเร็จ:', error);
+    console.error('Arduino connection error:', error);
     arduinoPort = null;
     arduinoWriter = null;
     return false;
-
-  } finally {
-    arduinoConnecting = false;
   }
 }
+
 
 // ส่งคำสั่งไปยัง Arduino
 async function sendArduinoCommand(command) {
