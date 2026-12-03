@@ -309,36 +309,141 @@ function deleteTask(id) {
 }
 // ================= ส่วนถอดเสียง & บันทึกข้อความ (ผูกกับ User) =================
 
-let recognition = null; // ย้ายตัวแปรมารอไว้ด้านนอกเพื่อให้ควบคุมการปิดได้ง่าย
-let silenceTimer = null; // ตัวจับเวลาความเงียบ
 
-function startVoice() {
+// ================= ส่วนถอดเสียง & Arduino LED =================
+
+let recognition = null;
+let silenceTimer = null;
+let arduinoPort = null;
+let arduinoWriter = null;
+let arduinoConnecting = false;
+
+// เชื่อมต่อ Arduino อัตโนมัติเมื่อกดปุ่มพูด
+async function connectArduinoForVoice() {
+  if (!('serial' in navigator)) {
+    console.warn('เบราว์เซอร์นี้ไม่รองรับ Web Serial API');
+    return false;
+  }
+
+  if (arduinoWriter) return true;
+  if (arduinoConnecting) return false;
+
+  arduinoConnecting = true;
+
+  try {
+    // ใช้พอร์ตที่เคยอนุญาตไว้ก่อน
+    const ports = await navigator.serial.getPorts();
+
+    if (ports.length > 0) {
+      arduinoPort = ports[0];
+    } else {
+      // ครั้งแรกจะมีหน้าต่างให้เลือก Arduino
+      arduinoPort = await navigator.serial.requestPort();
+    }
+
+    await arduinoPort.open({ baudRate: 9600 });
+
+    arduinoWriter = arduinoPort.writable.getWriter();
+
+    await sendArduinoCommand('0');
+
+    return true;
+
+  } catch (error) {
+    console.warn('เชื่อมต่อ Arduino ไม่สำเร็จ:', error);
+    arduinoPort = null;
+    arduinoWriter = null;
+    return false;
+
+  } finally {
+    arduinoConnecting = false;
+  }
+}
+
+// ส่งคำสั่งไปยัง Arduino
+async function sendArduinoCommand(command) {
+  if (!arduinoWriter) return;
+
+  try {
+    await arduinoWriter.write(
+      new TextEncoder().encode(command)
+    );
+  } catch (error) {
+    console.warn('ส่งคำสั่งไม่สำเร็จ:', error);
+
+    try {
+      arduinoWriter.releaseLock();
+    } catch (_) {}
+
+    arduinoWriter = null;
+    arduinoPort = null;
+  }
+}
+
+// ตรวจจับเมื่อถอดสาย USB
+if ('serial' in navigator) {
+  navigator.serial.addEventListener('disconnect', () => {
+    try {
+      if (arduinoWriter) arduinoWriter.releaseLock();
+    } catch (_) {}
+
+    arduinoWriter = null;
+    arduinoPort = null;
+  });
+}
+
+// ================= ระบบบันทึกเสียง =================
+
+async function startVoice() {
   const btn = document.getElementById('voiceBtn');
   const resultDiv = document.getElementById('voiceResult');
   const actionsDiv = document.getElementById('voiceActions');
 
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
   if (!SpeechRecognition) {
-    alert("เบราว์เซอร์นี้ไม่รองรับการถอดเสียง แนะนำให้ใช้ Chrome ค่ะ");
+    alert('เบราว์เซอร์นี้ไม่รองรับการถอดเสียง แนะนำให้ใช้ Chrome ค่ะ');
     return;
   }
 
+  // เชื่อมต่อ Arduino ตอนกดปุ่มพูด
+  await connectArduinoForVoice();
+
   recognition = new SpeechRecognition();
+
   recognition.lang = 'th-TH';
-  recognition.interimResults = true; // เปิดให้แสดงผลคำพูดแบบเรียลไทม์ขณะกำลังพูด
-  recognition.continuous = true;   // ตั้งให้ไมค์เปิดฟังต่อเนื่อง ไม่ตัดจบไว
+  recognition.interimResults = true;
+  recognition.continuous = true;
 
-  btn.innerText = "🎙️ กำลังฟัง... พูดได้เลยค่ะ (รอเงียบ 5 วิจะหยุดอัตโนมัติ)";
+  currentTranscript = '';
+
+  resultDiv.innerText = 'กำลังฟัง...';
+
+  btn.innerText =
+    '🎙️ กำลังฟัง... พูดได้เลยค่ะ (รอเงียบ 5 วิจะหยุดอัตโนมัติ)';
+
   btn.classList.replace('btn-warning', 'btn-danger');
-  actionsDiv.classList.add('d-none');
-  
-  let finalTranscript = ''; // เก็บข้อความทั้งหมดที่พูด
 
+  actionsDiv.classList.add('d-none');
+
+  let finalTranscript = '';
+
+  // เริ่มฟังเสียง -> ไฟ LED ติด
+  recognition.onstart = function() {
+    sendArduinoCommand('1');
+  };
+
+  // แสดงข้อความที่พูด
   recognition.onresult = function(event) {
     let interimTranscript = '';
-    
-    for (let i = event.resultIndex; i < event.results.length; ++i) {
+
+    for (
+      let i = event.resultIndex;
+      i < event.results.length;
+      i++
+    ) {
       if (event.results[i].isFinal) {
         finalTranscript += event.results[i][0].transcript;
       } else {
@@ -346,41 +451,64 @@ function startVoice() {
       }
     }
 
-    // แสดงข้อความที่กำลังพูดบนจอทันที
-    resultDiv.innerText = finalTranscript + interimTranscript;
-    currentTranscript = finalTranscript || interimTranscript;
+    resultDiv.innerText =
+      finalTranscript + interimTranscript;
 
-    // เคลียร์เวลาเก่าทิ้งทุกครั้งที่มีเสียงพูดใหม่เข้ามา (รีเซ็ตเวลา 5 วิใหม่)
+    currentTranscript =
+      finalTranscript || interimTranscript;
+
+    // รีเซ็ตเวลาความเงียบ
     clearTimeout(silenceTimer);
 
-    // ตั้งเวลาใหม่: ถ้าเงียบไม่มีเสียงพูดเลยครบ 5 วินาที (5000 มิลลิวินาที) ให้สั่งปิดไมค์
     silenceTimer = setTimeout(() => {
       if (recognition) {
-        recognition.stop(); // สั่งหยุดฟัง
+        recognition.stop();
       }
     }, 5000);
   };
 
+  // หยุดฟังเสียง -> ไฟ LED ดับ
   recognition.onend = function() {
-    // เมื่อไมค์ปิดลง (ไม่ว่าจะครบ 5 วิ หรือหยุดเอง)
+    sendArduinoCommand('0');
+
     clearTimeout(silenceTimer);
-    btn.innerText = "🎙️ กดเพื่อพูดอีกครั้ง";
+
+    btn.innerText = '🎙️ กดเพื่อพูดอีกครั้ง';
+
     btn.classList.replace('btn-danger', 'btn-warning');
-    
+
     if (currentTranscript.trim() !== '') {
-      actionsDiv.classList.remove('d-none'); // แสดงปุ่มบันทึก
+      actionsDiv.classList.remove('d-none');
     }
   };
 
+  // กรณีเกิดข้อผิดพลาด -> ไฟ LED ดับ
   recognition.onerror = function() {
+    sendArduinoCommand('0');
+
     clearTimeout(silenceTimer);
-    resultDiv.innerText = "ไม่ได้ยินเสียง หรือเกิดข้อผิดพลาด ลองใหม่อีกครั้งค่ะ";
-    btn.innerText = "🎙️ กดเพื่อพูด";
+
+    resultDiv.innerText =
+      'ไม่ได้ยินเสียง หรือเกิดข้อผิดพลาด ลองใหม่อีกครั้งค่ะ';
+
+    btn.innerText = '🎙️ กดเพื่อพูด';
+
     btn.classList.replace('btn-danger', 'btn-warning');
   };
 
-  recognition.start();
+  try {
+    recognition.start();
+  } catch (error) {
+    sendArduinoCommand('0');
+
+    console.error(error);
+
+    btn.innerText = '🎙️ กดเพื่อพูด';
+
+    btn.classList.replace('btn-danger', 'btn-warning');
+  }
 }
+
 
 function saveVoiceNote() {
   if (!currentTranscript || currentTranscript.trim() === '') {
