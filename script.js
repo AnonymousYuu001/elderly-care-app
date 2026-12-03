@@ -384,6 +384,23 @@ if ('serial' in navigator) {
 }
 
 // ================= ระบบบันทึกเสียง =================
+async function sendArduinoCommand(command) {
+  if (!arduinoWriter) {
+    console.log("Arduino ยังไม่ได้เชื่อมต่อ");
+    return;
+  }
+
+  try {
+    console.log("ส่งคำสั่งไป Arduino:", command);
+
+    await arduinoWriter.write(
+      new TextEncoder().encode(command)
+    );
+
+  } catch (error) {
+    console.error("Arduino write error:", error);
+  }
+}
 
 async function startVoice() {
   const btn = document.getElementById('voiceBtn');
@@ -422,8 +439,9 @@ async function startVoice() {
   let finalTranscript = '';
 
   // เริ่มฟังเสียง -> ไฟ LED ติด
-  recognition.onstart = function() {
-    sendArduinoCommand('1');
+  recognition.onstart = async function() {
+    console.log("Speech started");
+    await sendArduinoCommand('1');
   };
 
   // แสดงข้อความที่พูด
