@@ -310,6 +310,8 @@ function deleteTask(id) {
 // ================= ส่วนถอดเสียง & บันทึกข้อความ (ผูกกับ User) =================
 
 
+// ================= ส่วนถอดเสียง & Arduino LED =================
+
 let recognition = null;
 let silenceTimer = null;
 let arduinoPort = null;
@@ -485,7 +487,7 @@ async function startVoice() {
   };
 
   // หยุดฟังเสียง -> ไฟ LED ดับ
- // หยุดฟังเสียง -> ไฟ LED ดับ
+// หยุดฟังเสียง -> ไฟ LED ดับ
   recognition.onend = async function() {
     console.log("Speech ended");
 
