@@ -310,8 +310,6 @@ function deleteTask(id) {
 // ================= ส่วนถอดเสียง & บันทึกข้อความ (ผูกกับ User) =================
 
 
-// ================= ส่วนถอดเสียง & Arduino LED =================
-
 let recognition = null;
 let silenceTimer = null;
 let arduinoPort = null;
@@ -487,7 +485,7 @@ async function startVoice() {
   };
 
   // หยุดฟังเสียง -> ไฟ LED ดับ
-// หยุดฟังเสียง -> ไฟ LED ดับ
+ // หยุดฟังเสียง -> ไฟ LED ดับ
   recognition.onend = async function() {
     console.log("Speech ended");
 
@@ -531,6 +529,42 @@ async function startVoice() {
   }
 }
 
+function sendVoiceToTask() {
+
+  // ดึงข้อความที่ได้จากการถอดเสียง
+  const taskText = (currentTranscript || '').trim();
+
+  // ตรวจสอบว่ามีข้อความเสียงหรือไม่
+  if (!taskText) {
+    alert('ไม่มีข้อความเสียงสำหรับเพิ่มในรายการสิ่งที่ต้องทำค่ะ');
+    return;
+  }
+
+  // ตรวจสอบว่าผู้ใช้เข้าสู่ระบบแล้วหรือยัง
+  if (!currentPhone) {
+    alert('กรุณาเข้าสู่ระบบก่อนเพิ่มรายการค่ะ');
+    return;
+  }
+
+  // เรียกใช้ฟังก์ชันเพิ่ม Task ที่มีอยู่แล้ว
+  addTask(taskText);
+
+  // แสดงข้อความเมื่อเพิ่มรายการสำเร็จ
+  const resultDiv = document.getElementById('voiceResult');
+  const actionsDiv = document.getElementById('voiceActions');
+
+  if (resultDiv) {
+    resultDiv.innerText = 'เพิ่มข้อความลงในสิ่งที่ต้องทำเรียบร้อยแล้วค่ะ';
+  }
+
+  // ซ่อนปุ่มจัดการข้อความเสียง
+  if (actionsDiv) {
+    actionsDiv.classList.add('d-none');
+  }
+
+  // ล้างข้อความเสียงเดิม
+  currentTranscript = '';
+}
 
 function saveVoiceNote() {
   if (!currentTranscript || currentTranscript.trim() === '') {
