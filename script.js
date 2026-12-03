@@ -329,14 +329,22 @@ async function connectArduinoForVoice() {
   if (arduinoWriter) return true;
 
   try {
-    // ต้องเรียก requestPort ทันทีจากการกดปุ่มของผู้ใช้
+    // ขอเลือกพอร์ต Arduino
     const portPromise = navigator.serial.requestPort();
 
     arduinoPort = await portPromise;
 
+    // เปิด Serial
     await arduinoPort.open({ baudRate: 9600 });
 
+    console.log("เปิดพอร์ต Arduino แล้ว");
+
+    // รอให้ Arduino รีเซ็ตและเริ่มทำงานให้เสร็จก่อน
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
     arduinoWriter = arduinoPort.writable.getWriter();
+
+    console.log("Arduino พร้อมรับคำสั่งแล้ว");
 
     await sendArduinoCommand('0');
 
@@ -344,8 +352,10 @@ async function connectArduinoForVoice() {
 
   } catch (error) {
     console.error('Arduino connection error:', error);
-    arduinoPort = null;
+
     arduinoWriter = null;
+    arduinoPort = null;
+
     return false;
   }
 }
