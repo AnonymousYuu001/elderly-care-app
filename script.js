@@ -487,8 +487,11 @@ async function startVoice() {
   };
 
   // หยุดฟังเสียง -> ไฟ LED ดับ
-  recognition.onend = function() {
-    //sendArduinoCommand('0');
+// หยุดฟังเสียง -> ไฟ LED ดับ
+  recognition.onend = async function() {
+    console.log("Speech ended");
+
+    await sendArduinoCommand('0');
 
     clearTimeout(silenceTimer);
 
